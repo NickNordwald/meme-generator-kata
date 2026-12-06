@@ -48,3 +48,31 @@ def docs_off_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[httpx.Client]:
 def test_docs_can_be_disabled(docs_off_client: httpx.Client) -> None:
     assert docs_off_client.get("/docs").status_code == 404
     assert docs_off_client.get("/openapi.json").status_code == 404
+
+
+def square_jpeg_bytes(side: int = 400) -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (side, side), "teal").save(out, format="JPEG")
+    return out.getvalue()
+
+
+def test_caption_too_long_is_422_with_error_and_message(client: httpx.Client) -> None:
+    response = client.post(
+        "/memes",
+        files={"image": ("a.jpg", square_jpeg_bytes())},
+        data={"bottom_text": "this caption is far too long " * 30},
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"] == "caption_too_long"
+    assert body["message"].startswith("Bottom text")
+
+
+def test_150_characters_on_400x400_is_200(client: httpx.Client) -> None:
+    response = client.post(
+        "/memes",
+        files={"image": ("a.jpg", square_jpeg_bytes())},
+        data={"top_text": "x" * 9 + " word" * 28},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
