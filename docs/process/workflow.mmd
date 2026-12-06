@@ -1,0 +1,41 @@
+---
+config:
+  look: handDrawn
+  theme: base
+  themeVariables:
+    fontFamily: "Comic Sans MS, cursive"
+    fontSize: 15px
+---
+flowchart TD
+  start(["Mensch: /ticket 3 in Claude Code"]):::human
+  read["Orchestrator: Issue via gh lesen,<br/>docs/tickets/F3.md anlegen<br/>AKs als Checkliste + Testfälle + Plan<br/><i>Knowledge Checkpoint</i>"]:::orch
+  gate1{"Gate 1:<br/>AKs + Plan ok?<br/>(≈5 min)"}:::human
+  impl["implementer (Subagent)<br/>je Schritt: roter Test → Code → grün<br/>Beispiel-Memes + e2e-Video erzeugen,<br/>Bilder selbst ansehen<br/><i>Chain of Small Steps</i>"]:::impl
+  hook[["Stop-Hook quality-gate.sh<br/>ruff · format · pyright · pytest<br/>rot = nicht fertig<br/><i>Offload Deterministic</i>"]]:::hook
+  rev["reviewer (Subagent, frischer Kontext)<br/>prüft gegen Original-Issue, nicht gegen Bericht<br/>Linsen: Grenzfälle · Bilder · Umfang<br/>Tests mutieren: werden sie rot?"]:::rev
+  git["git-workflow (Subagent)<br/>Branch, Commit, Push in Fork,<br/>PR im Fork, Ton abspielen"]:::git
+  gate2{{"Gate 2: Mensch<br/>Beispiel-Memes + Video ansehen,<br/>App kurz selbst ausprobieren,<br/>Diff überfliegen<br/><i>Feedback Flip</i>"}}:::human
+  merge(["Merge"]):::human
+  comment["Kommentar im PR /<br/>Offene Punkte in F3.md"]:::human
+  stop["Stopp nach 2 Runden:<br/>offene Punkte an Mensch"]:::human
+
+  start --> read --> gate1
+  gate1 -- "Feedback" --> read
+  gate1 -- "ok" --> impl
+  impl -. "will enden" .-> hook
+  hook -. "rot: zurück" .-> impl
+  hook -- "grün" --> rev
+  rev -- "NACHBESSERN<br/>(max. 2 Runden)<br/><i>Refinement Loop</i>" --> impl
+  rev -- "2× nicht ok" --> stop
+  rev -- "PASST" --> git --> gate2
+  gate2 -- "passt" --> merge
+  gate2 -- "passt nicht" --> comment
+  comment -- "/ticket 3 erneut,<br/>Stand aus F3.md" --> impl
+
+  classDef human fill:#a8d8ff,stroke:#1e1e1e,color:#1e1e1e
+  classDef orch fill:#d0ebc5,stroke:#1e1e1e,color:#1e1e1e
+  classDef impl fill:#ffd8a8,stroke:#1e1e1e,color:#1e1e1e
+  classDef rev fill:#e5d0ff,stroke:#1e1e1e,color:#1e1e1e
+  classDef git fill:#fff3a8,stroke:#1e1e1e,color:#1e1e1e
+  classDef hook fill:#e9ecef,stroke:#1e1e1e,color:#1e1e1e
+  
